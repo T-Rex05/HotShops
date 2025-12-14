@@ -1,0 +1,56 @@
+server:
+  port: 8089
+spring:
+  shardingsphere:
+    datasource:
+      ds0:
+        type: com.zaxxer.hikari.HikariDataSource
+        driver-class-name: com.mysql.cj.jdbc.Driver
+        jdbc-url: jdbc:mysql://localhost:3306/hot_account
+        username: username
+        password: password
+    sharding:
+      tables:
+        active_hot_merchant_accounts:
+          actual-data-nodes: ds0.active_hot_merchant_accounts_$->{0..9}
+          table-strategy:
+            inline:
+              sharding-column: merchantId
+              algorithm-expression: active_hot_merchant_accounts_$->{merchantId % 10}
+          key-generator:
+            column: id
+            type: SNOWFLAKE
+        historical_hot_merchant_accounts:
+                actual-data-nodes: ds0.historical_hot_merchant_accounts_->{0..9}
+                table-strategy:
+                  inline:
+                    sharding-column: id
+                    algorithm-expression: active_hot_merchant_accounts_$->{id % 10}
+                key-generator:
+                  column: id
+                  type: SNOWFLAKE
+
+
+logging:
+  level:
+    com.example.hotaccount: debug
+  pattern:
+    dateformat: MM-dd HH:mm:ss:SSS
+
+
+canal:
+  instance:
+    master:
+      address: 192.168.1.20:3306
+    dbUsername: canal
+    dbPassword: canal
+  mq:
+    topic: example
+    # dynamicTopic: "mytest,.*,mytest.user,mytest\\..*,.*\\..*"
+    partition: 0
+    # partitionsNum: 3
+    # partitionHash: "mytest.person:id,mytest.role:id"
+rocketmq:
+  name-server: 127.0.0.1:9876
+  producer:
+    group: canal-producer-group 
